@@ -56,7 +56,10 @@ class ProfileDatabase
     {
         bool operator()(const ChargingProfileInfo& lhs, const ChargingProfileInfo& rhs) const
         {
-            return ((lhs.second.stackLevel > rhs.second.stackLevel) || (lhs.first > rhs.first));
+            // Highest stack level first, then highest connector id for the same stack level
+            // (must be a strict weak ordering to be used by the multiset)
+            return ((lhs.second.stackLevel > rhs.second.stackLevel) ||
+                    ((lhs.second.stackLevel == rhs.second.stackLevel) && (lhs.first > rhs.first)));
         }
     };
     /** @brief List of charging profiles stored by stack level */

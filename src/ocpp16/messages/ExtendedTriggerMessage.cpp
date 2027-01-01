@@ -58,7 +58,6 @@ bool ExtendedTriggerMessageReqConverter::fromJson(const rapidjson::Value&    jso
                                                   std::string&               error_message)
 {
     bool ret;
-    data.connectorId      = 0;
     ret                   = extract(json, "connectorId", data.connectorId, error_message);
     data.requestedMessage = MessageTriggerEnumTypeHelper.fromString(json["requestedMessage"].GetString());
     if (!ret)
