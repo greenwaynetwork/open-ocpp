@@ -3,14 +3,16 @@
 ######################################################
 
 # Root directory containing the top level CMakeLists.txt file
-ROOT_DIR:=$(PWD)
+# => CURDIR and not PWD : PWD is inherited from the calling shell and is wrong
+#    when make is invoked with -C (build and clean would target the caller's directory)
+ROOT_DIR:=$(CURDIR)
 
 # Generated binary directory
 BIN_DIR:=$(ROOT_DIR)/bin
 
 # Make options
 #VERBOSE="VERBOSE=1"
-PARALLEL_BUILD?=-j 4
+PARALLEL_BUILD?=-j $(shell nproc 2>/dev/null || echo 4)
 
 # Build type can be either Debug or Release
 BUILD_TYPE?=Release
@@ -23,6 +25,11 @@ default: gcc
 
 # Silent makefile
 .SILENT:
+
+# Targets which are not files
+.PHONY: default format all clean \
+        gcc tests-gcc clean-gcc install-gcc tests-install-gcc \
+        clang tests-clang clean-clang install-clang tests-install-clang
 
 # Install prefix
 ifneq ($(strip $(INSTALL_PREFIX)),)

@@ -79,6 +79,11 @@ class CentralSystemConfig : public ICentralSystemConfig
     /** @brief Maximum number of entries in the log (0 = no logs in database) */
     unsigned int logMaxEntriesCount() const override { return 1000; }
 
+    // Behavior
+
+    /** @brief Size of the thread pool to handle incoming requests from the Charge Points */
+    unsigned int incomingRequestsFromCpThreadPoolSize() const override { return 1; }
+
     // ISO 15118 PnC extensions
 
     /** @brief If this variable set to true, then the Central System supports ISO 15118 plug and charge messages via the DataTransfer mechanism as
@@ -103,6 +108,12 @@ class CentralSystemEventsHandler : public ICentralSystemEventsHandler
         (void)ip_address;
         return true;
     }
+
+    /**
+     * @brief Called when connection fails to established
+     * @param ip_address IP address of the client
+     */
+    void clientFailedToConnect(const char* ip_address) override { (void)ip_address; }
 
     /**
      * @brief Called to check the charge point credentials for HTTP basic authentication
@@ -137,6 +148,8 @@ class ChargePointConfig : public IChargePointConfig
     std::string databasePath() const override { return ""; }
     /** @brief Path to the JSON schemas to validate the messages */
     std::string jsonSchemasPath() const override { return ""; }
+    /** @brief Path to the ISO chargepoint EV cert*/
+    std::string EvCertPath() const override { return ""; }
 
     // Communication parameters
 
@@ -520,6 +533,12 @@ class ChargePointEventsHandler : public IChargePointEventsHandler
   public:
     /** @brief Destructor */
     virtual ~ChargePointEventsHandler() { }
+
+    /**
+     * @brief Called when the connection URL has changed
+     * @param url New connection URL
+     */
+    void connectionUrlChanged(std::string const& url) override { (void)url; }
 
     /**
      * @brief Called when the first attempt to connect to the central system has failed
@@ -930,8 +949,9 @@ class ChargePointEventsHandler : public IChargePointEventsHandler
         bool mo_root_certificate,
         bool v2g_certificate_chain,
         bool oem_root_certificate,
-        std::tuple<ocpp::types::ocpp16::GetCertificateIdUseEnumType, ocpp::x509::Certificate, std::vector<ocpp::x509::Certificate>> >
-            &certificates) override
+        std::vector<
+            std::tuple<ocpp::types::ocpp16::GetCertificateIdUseEnumType, ocpp::x509::Certificate, std::vector<ocpp::x509::Certificate>>>&
+            certificates) override
     {
         (void)v2g_root_certificate;
         (void)mo_root_certificate;
