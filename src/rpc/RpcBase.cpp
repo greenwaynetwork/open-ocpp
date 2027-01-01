@@ -34,6 +34,79 @@ static constexpr const char* CALLRESULT = "3";
 /** @brief RPC call error type */
 static constexpr const char* CALLERROR = "4";
 
+/** @brief Maximum nesting depth of the arrays and objects of a received message
+ *         (the deepest OCPP 2.0.1 message uses 13 levels, frame included) */
+static constexpr size_t MAX_JSON_NESTING_DEPTH = 64u;
+
+/** @brief Serialize a string into a JSON string, with its quotes and escape sequences */
+static std::string toJsonString(const std::string& str)
+{
+    rapidjson::StringBuffer                    buffer;
+    rapidjson::Writer<rapidjson::StringBuffer> writer(buffer);
+    writer.String(str.c_str(), static_cast<rapidjson::SizeType>(str.size()));
+    return buffer.GetString();
+}
+
+/** @brief Indicate if the nesting depth of the arrays and objects of a JSON text is
+ *         below the maximum allowed depth. The parser, the schema validator and the
+ *         serializer are recursive : an unbounded depth received from the peer
+ *         would overflow the stack */
+static bool isNestingDepthAllowed(const std::string& json)
+{
+    size_t depth     = 0;
+    bool   in_string = false;
+    bool   escaped   = false;
+    for (char c : json)
+    {
+        if (in_string)
+        {
+            // Brackets inside a string are not structural
+            if (escaped)
+            {
+                escaped = false;
+            }
+            else if (c == '\\')
+            {
+                escaped = true;
+            }
+            else if (c == '"')
+            {
+                in_string = false;
+            }
+            else
+            {
+            }
+        }
+        else
+        {
+            switch (c)
+            {
+                case '"':
+                    in_string = true;
+                    break;
+                case '[':
+                case '{':
+                    depth++;
+                    if (depth > MAX_JSON_NESTING_DEPTH)
+                    {
+                        return false;
+                    }
+                    break;
+                case ']':
+                case '}':
+                    if (depth > 0)
+                    {
+                        depth--;
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
+    }
+    return true;
+}
+
 /** @brief Constructor */
 RpcBase::RpcBase(RpcPool* pool)
     : m_pool(pool),
@@ -181,7 +254,20 @@ void RpcBase::processIncomingRequest(std::shared_ptr<RpcMessage>& rpc_message)
     rapidjson::Document response(rapidjson::kObjectType);
     std::string         error;
     std::string         error_code;
-    if (m_rpc_listener->rpcCallReceived(rpc_message->action, rpc_message->payload, response, error_code, error))
+    bool                success = false;
+    try
+    {
+        success = m_rpc_listener->rpcCallReceived(rpc_message->action, rpc_message->payload, response, error_code, error);
+    }
+    catch (...)
+    {
+        // The handler failed (i.e. payload value out of the range of its C++ type) :
+        // the exception must not end the thread which processes the requests of the peer
+        success    = false;
+        error_code = RPC_ERROR_INTERNAL;
+        error      = "Unable to process the request";
+    }
+    if (success)
     {
         // Serialize message
         rapidjson::StringBuffer                    buffer;
@@ -192,7 +278,7 @@ void RpcBase::processIncomingRequest(std::shared_ptr<RpcMessage>& rpc_message)
         std::stringstream serialized_message;
         serialized_message << "[";
         serialized_message << CALLRESULT << ", ";
-        serialized_message << "\"" << rpc_message->unique_id << "\", ";
+        serialized_message << toJsonString(rpc_message->unique_id) << ", ";
         serialized_message << buffer.GetString();
         serialized_message << "]";
 
@@ -307,8 +393,12 @@ void RpcBase::processReceivedData(const void* data, size_t size)
     rapidjson::Document rpc_frame;
     try
     {
-        rpc_frame.Parse(received_data.c_str());
-        valid = !rpc_frame.HasParseError();
+        // The nesting depth is checked first : the parser is recursive
+        if (isNestingDepthAllowed(received_data))
+        {
+            rpc_frame.Parse(received_data.c_str());
+            valid = !rpc_frame.HasParseError();
+        }
     }
     catch (const std::exception&)
     {
@@ -364,7 +454,8 @@ void RpcBase::processReceivedData(const void* data, size_t size)
                     }
                     if (!valid)
                     {
-                        sendCallError("", RPC_ERROR_PROTOCOL, "");
+                        // The error refers to the request when the invalid message is a CALL
+                        sendCallError((msg_type == MessageType::CALL) ? unique_id : "", RPC_ERROR_PROTOCOL, "");
                     }
                 }
                 else
@@ -481,9 +572,9 @@ void RpcBase::sendCallError(const std::string& unique_id, const char* error, con
     std::stringstream serialized_message;
     serialized_message << "[";
     serialized_message << CALLERROR << ", ";
-    serialized_message << "\"" << unique_id << "\", ";
-    serialized_message << "\"" << error << "\", ";
-    serialized_message << "\"" << message << "\", ";
+    serialized_message << toJsonString(unique_id) << ", ";
+    serialized_message << toJsonString(error) << ", ";
+    serialized_message << toJsonString(message) << ", ";
     serialized_message << "{}";
     serialized_message << "]";
 
