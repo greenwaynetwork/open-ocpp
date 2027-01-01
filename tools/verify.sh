@@ -77,12 +77,18 @@ run_format() {
     local base
     base="$(git merge-base "${BASE_REF}" HEAD)"
     local diff
+    local status=0
     # Third party code and generated code keep their own formatting
-    diff="$(git clang-format --diff --extensions h,cpp "${base}" -- src examples tests || true)"
+    # The exit status is not 0 when there is a diff, and also when the formatter cannot be run
+    diff="$(git clang-format --diff --extensions h,cpp "${base}" -- src examples tests)" || status=$?
     if [ -n "${diff}" ] && ! grep -q -E "^(no modified files to format|clang-format did not modify any files)" <<<"${diff}"; then
         echo "${diff}"
         echo
         echo "Format check failed: run 'git clang-format -f --extensions h,cpp ${base} -- src examples tests' to fix" >&2
+        return 1
+    fi
+    if [ "${status}" -ne 0 ]; then
+        echo "Format check failed: 'git clang-format' exited with status ${status}, is clang-format installed?" >&2
         return 1
     fi
     echo "Format OK"

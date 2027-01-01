@@ -299,11 +299,9 @@ TEST_SUITE("CALL messages")
 
         listener.response = CALLRESULT_PAYLOAD;
         websocket.notifyDataReceived(EXPECTED_CALL_MESSAGE_1, strlen(EXPECTED_CALL_MESSAGE_1));
-        std::this_thread::sleep_for(std::chrono::milliseconds(50u));
+        CHECK_EQ(websocket.waitSentData(EXPECTED_CALLRESULT_MESSAGE_1), EXPECTED_CALLRESULT_MESSAGE_1);
         CHECK_EQ(listener.action, ACTION);
         CHECK_EQ(listener.payload, CALL_PAYLOAD);
-        CHECK(websocket.sendCalled());
-        CHECK_EQ(strcmp(reinterpret_cast<const char*>(websocket.sentData()), EXPECTED_CALLRESULT_MESSAGE_1), 0);
     }
 
     TEST_CASE("Error generation on reception of a call request")
@@ -321,11 +319,9 @@ TEST_SUITE("CALL messages")
         listener.error_code     = IRpc::RPC_ERROR_NOT_IMPLEMENTED;
         listener.error_message  = CALLERROR_PAYLOAD;
         websocket.notifyDataReceived(EXPECTED_CALL_MESSAGE_0, strlen(EXPECTED_CALL_MESSAGE_0));
-        std::this_thread::sleep_for(std::chrono::milliseconds(50u));
+        CHECK_EQ(websocket.waitSentData(EXPECTED_CALLERROR_MESSAGE_0), EXPECTED_CALLERROR_MESSAGE_0);
         CHECK_EQ(listener.action, ACTION);
         CHECK_EQ(listener.payload, CALL_PAYLOAD);
-        CHECK(websocket.sendCalled());
-        CHECK_EQ(strcmp(reinterpret_cast<const char*>(websocket.sentData()), EXPECTED_CALLERROR_MESSAGE_0), 0);
     }
 
     TEST_CASE("Exception raised by the handler of a call request")
@@ -342,18 +338,14 @@ TEST_SUITE("CALL messages")
         listener.response        = CALLRESULT_PAYLOAD;
         listener.throw_exception = true;
         websocket.notifyDataReceived(EXPECTED_CALL_MESSAGE_0, strlen(EXPECTED_CALL_MESSAGE_0));
-        std::this_thread::sleep_for(std::chrono::milliseconds(50u));
-        CHECK(websocket.sendCalled());
-        CHECK_EQ(std::string(reinterpret_cast<const char*>(websocket.sentData())),
+        CHECK_EQ(websocket.waitSentData("[4, \"0\", \"InternalError\", \"Unable to process the request\", {}]"),
                  "[4, \"0\", \"InternalError\", \"Unable to process the request\", {}]");
 
         // The next request is processed
         listener.throw_exception = false;
         websocket.notifyDataReceived(EXPECTED_CALL_MESSAGE_1, strlen(EXPECTED_CALL_MESSAGE_1));
-        std::this_thread::sleep_for(std::chrono::milliseconds(50u));
+        CHECK_EQ(websocket.waitSentData(EXPECTED_CALLRESULT_MESSAGE_1), EXPECTED_CALLRESULT_MESSAGE_1);
         CHECK_EQ(listener.action, ACTION);
-        CHECK(websocket.sendCalled());
-        CHECK_EQ(std::string(reinterpret_cast<const char*>(websocket.sentData())), EXPECTED_CALLRESULT_MESSAGE_1);
     }
 
     TEST_CASE("Unique identifier and error message are escaped in the responses")
@@ -370,18 +362,14 @@ TEST_SUITE("CALL messages")
         static const char* call = "[2, \"a\\\"b\\\\\", \"Heartbeat\", {\"id\":4}]";
         listener.response       = CALLRESULT_PAYLOAD;
         websocket.notifyDataReceived(call, strlen(call));
-        std::this_thread::sleep_for(std::chrono::milliseconds(50u));
-        CHECK(websocket.sendCalled());
-        CHECK_EQ(std::string(reinterpret_cast<const char*>(websocket.sentData())), "[3, \"a\\\"b\\\\\", {\"name\":\"bob\"}]");
+        CHECK_EQ(websocket.waitSentData("[3, \"a\\\"b\\\\\", {\"name\":\"bob\"}]"), "[3, \"a\\\"b\\\\\", {\"name\":\"bob\"}]");
 
         // Call error
         listener.received_error = true;
         listener.error_code     = IRpc::RPC_ERROR_NOT_IMPLEMENTED;
         listener.error_message  = "A \"quoted\" error";
         websocket.notifyDataReceived(call, strlen(call));
-        std::this_thread::sleep_for(std::chrono::milliseconds(50u));
-        CHECK(websocket.sendCalled());
-        CHECK_EQ(std::string(reinterpret_cast<const char*>(websocket.sentData())),
+        CHECK_EQ(websocket.waitSentData("[4, \"a\\\"b\\\\\", \"NotImplemented\", \"A \\\"quoted\\\" error\", {}]"),
                  "[4, \"a\\\"b\\\\\", \"NotImplemented\", \"A \\\"quoted\\\" error\", {}]");
     }
 
@@ -398,8 +386,7 @@ TEST_SUITE("CALL messages")
         // The payload is not an object
         static const char* call = "[2, \"12\", \"Heartbeat\", 5]";
         websocket.notifyDataReceived(call, strlen(call));
-        CHECK(websocket.sendCalled());
-        CHECK_EQ(std::string(reinterpret_cast<const char*>(websocket.sentData())), "[4, \"12\", \"ProtocolError\", \"\", {}]");
+        CHECK_EQ(websocket.waitSentData("[4, \"12\", \"ProtocolError\", \"\", {}]"), "[4, \"12\", \"ProtocolError\", \"\", {}]");
     }
 
     TEST_CASE("Nesting depth of a received message is limited")
@@ -415,16 +402,13 @@ TEST_SUITE("CALL messages")
         // A message nested deeper than any OCPP message is rejected without being parsed
         std::string too_deep(200000u, '[');
         websocket.notifyDataReceived(too_deep.c_str(), too_deep.size());
-        CHECK(websocket.sendCalled());
-        CHECK_EQ(std::string(reinterpret_cast<const char*>(websocket.sentData())), "[4, \"\", \"ProtocolError\", \"\", {}]");
+        CHECK_EQ(websocket.waitSentData("[4, \"\", \"ProtocolError\", \"\", {}]"), "[4, \"\", \"ProtocolError\", \"\", {}]");
 
         // Brackets inside a string are not counted
         std::string call  = "[2, \"1\", \"Heartbeat\", {\"id\":4, \"text\":\"" + std::string(1000u, '[') + "\\\"[\"}]";
         listener.response = CALLRESULT_PAYLOAD;
         websocket.notifyDataReceived(call.c_str(), call.size());
-        std::this_thread::sleep_for(std::chrono::milliseconds(50u));
+        CHECK_EQ(websocket.waitSentData(EXPECTED_CALLRESULT_MESSAGE_1), EXPECTED_CALLRESULT_MESSAGE_1);
         CHECK_EQ(listener.action, ACTION);
-        CHECK(websocket.sendCalled());
-        CHECK_EQ(std::string(reinterpret_cast<const char*>(websocket.sentData())), EXPECTED_CALLRESULT_MESSAGE_1);
     }
 }

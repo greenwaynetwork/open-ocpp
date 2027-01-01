@@ -26,6 +26,8 @@ Rules:
 - A behavior change needs a unit test that fails without it. Show that it failed before
   the fix when you report.
 - Never make a check pass by skipping or deleting a test, or by turning off `-Werror`.
-- Nothing here exercises a real network connection or the OCPP 2.0.1 roles. When a change
+- Only the websocket handshake of the server is exercised on a real socket, on the loopback
+  interface (`tests/websockets/test_websockets_server.cpp`). Nothing here covers TLS, the
+  websocket clients, a connection between two roles or the OCPP 2.0.1 roles. When a change
   is in that code, say that it is not covered, and try it by running the matching pair of
   examples in `examples/` (a charge point against a central system, each has a README).

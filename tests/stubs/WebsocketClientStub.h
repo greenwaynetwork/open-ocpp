@@ -21,7 +21,11 @@ along with OpenOCPP. If not, see <http://www.gnu.org/licenses/>.
 
 #include "IWebsocketClient.h"
 
+#include <chrono>
+#include <condition_variable>
 #include <cstdint>
+#include <mutex>
+#include <string>
 
 namespace ocpp
 {
@@ -87,6 +91,14 @@ class WebsocketClientStub : public IWebsocketClient
     /** @brief Notify a data received event to the listener */
     void notifyDataReceived(const void* data, size_t size);
 
+    /**
+     * @brief Wait for a message to be sent by another thread
+     * @param expected Message which is expected to be sent
+     * @param timeout Maximum time to wait for the expected message
+     * @return Last message sent : the expected one, or another one (empty if none) when the timeout has elapsed
+     */
+    std::string waitSentData(const std::string& expected, std::chrono::milliseconds timeout = std::chrono::milliseconds(2000));
+
     /// Getters
 
     bool               connectCalled() const { return m_connect_called; }
@@ -130,6 +142,10 @@ class WebsocketClientStub : public IWebsocketClient
     IListener* m_listener;
     /** @brief Indicate that the next call will fail */
     bool m_next_call_will_fail;
+    /** @brief Protects the sent data */
+    std::mutex m_send_mutex;
+    /** @brief Signals that data has been sent */
+    std::condition_variable m_send_cond_var;
 
     /** @brief Compute the return value of a call */
     bool returnValue();
