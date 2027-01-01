@@ -51,12 +51,12 @@ TEST_SUITE("IniFile class test suite")
         CHECK_EQ(ini_file.get("First section", "My param 2").toBool(), true);
         CHECK_EQ(ini_file.get("Second section", "My param 1").toFloat(), 567.89);
 
-        CHECK(ini_file.store("/tmp/test.ini"));
+        CHECK(ini_file.store(TEST_TMP_DIR "/test_inifile.ini"));
 
         ini_file.clear();
         CHECK_EQ(ini_file.sections().size(), 0u);
 
-        CHECK(ini_file.load("/tmp/test.ini"));
+        CHECK(ini_file.load(TEST_TMP_DIR "/test_inifile.ini"));
 
         sections = ini_file.sections();
         CHECK_EQ(sections.size(), 2u);
@@ -74,7 +74,7 @@ TEST_SUITE("IniFile class test suite")
         ini_file.set("Third section", "My param 1", IniFile::Value(6789u));
 
         IniFile ini_file2;
-        CHECK(ini_file2.load("/tmp/test.ini", false));
+        CHECK(ini_file2.load(TEST_TMP_DIR "/test_inifile.ini", false));
 
         sections = ini_file2.sections();
         CHECK_EQ(sections.size(), 3u);
@@ -96,7 +96,7 @@ TEST_SUITE("IniFile class test suite")
         ini_file2.set("Third section", "My param 2", IniFile::Value("Ho ho ho!"));
 
         IniFile ini_file3;
-        CHECK(ini_file3.load("/tmp/test.ini", false));
+        CHECK(ini_file3.load(TEST_TMP_DIR "/test_inifile.ini", false));
 
         sections = ini_file3.sections();
         CHECK_EQ(sections.size(), 3u);

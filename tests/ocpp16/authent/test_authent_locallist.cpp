@@ -37,7 +37,7 @@ using namespace ocpp::messages::ocpp16;
 using namespace ocpp::types;
 using namespace ocpp::types::ocpp16;
 
-static constexpr const char* DATABASE_PATH = "/tmp/test.db";
+static constexpr const char* DATABASE_PATH = TEST_TMP_DIR "/test_authent_locallist.db";
 
 Database database;
 

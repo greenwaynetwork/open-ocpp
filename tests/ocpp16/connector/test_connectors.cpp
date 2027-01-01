@@ -32,7 +32,7 @@ using namespace ocpp::helpers;
 using namespace ocpp::database;
 using namespace ocpp::chargepoint;
 
-static constexpr const char* DATABASE_PATH = "/tmp/test.db";
+static constexpr const char* DATABASE_PATH = TEST_TMP_DIR "/test_connectors.db";
 
 Database database;
 
