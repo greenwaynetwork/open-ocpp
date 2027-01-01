@@ -128,7 +128,7 @@ class IWebsocketClient
         std::string tls13_cipher_list;
         /** @brief Indicate if the below certificates parameters are path to PEM encoded certificate files (false)
          *         or if they contain directly PEM encoded certificates (true) */
-        bool encoded_pem_certificates;
+        bool encoded_pem_certificates = false;
         /** @brief Certification Authority signing chain for the server certificate */
         std::string server_certificate_ca;
         /** @brief Client certificate */
@@ -139,16 +139,16 @@ class IWebsocketClient
         std::string client_certificate_private_key_passphrase;
         /** @brief Allow TLS connections using self-signed certificates
          *         (Warning : enabling this feature is not recommended in production) */
-        bool allow_selfsigned_certificates;
+        bool allow_selfsigned_certificates = false;
         /** @brief Allow TLS connections using expired certificates
          *         (Warning : enabling this feature is not recommended in production) */
-        bool allow_expired_certificates;
+        bool allow_expired_certificates = false;
         /** @brief Accept non trusted certificates for TLS connections
          *         (Warning : enabling this feature is not recommended in production) */
-        bool accept_untrusted_certificates;
+        bool accept_untrusted_certificates = false;
         /** @brief Skip server name check in certificates for TLS connections
          *         (Warning : enabling this feature is not recommended in production) */
-        bool skip_server_name_check;
+        bool skip_server_name_check = false;
         /** @brief Server name (used for server certificate check) */
         std::string server_name;
     };

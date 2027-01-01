@@ -296,6 +296,35 @@ TEST_SUITE("Nominal - hostname as IP address")
 
 TEST_SUITE("Errors")
 {
+    TEST_CASE("URL percent encoding of non ASCII characters")
+    {
+        // UTF-8 encoded characters : each byte is encoded on 2 digits
+        const std::string url = "caf\xC3\xA9";
+        CHECK_EQ(Url::encode(url), "caf%C3%A9");
+    }
+
+    TEST_CASE("URL with an '@' in its path")
+    {
+        Url url("ws://localhost:8080/ocpp/user@site");
+        CHECK(url.isValid());
+        CHECK_EQ(url.username(), "");
+        CHECK_EQ(url.password(), "");
+        CHECK_EQ(url.address(), "localhost");
+        CHECK_EQ(url.port(), 8080u);
+        CHECK_EQ(url.path(), "/ocpp/user@site");
+    }
+
+    TEST_CASE("URL with an '@' in its password and in its path")
+    {
+        Url url("ws://user:p@ss@localhost:8080/ocpp/user@site");
+        CHECK(url.isValid());
+        CHECK_EQ(url.username(), "user");
+        CHECK_EQ(url.password(), "p@ss");
+        CHECK_EQ(url.address(), "localhost");
+        CHECK_EQ(url.port(), 8080u);
+        CHECK_EQ(url.path(), "/ocpp/user@site");
+    }
+
     TEST_CASE("Default constructor")
     {
         Url url;

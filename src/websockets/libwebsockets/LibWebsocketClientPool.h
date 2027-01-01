@@ -24,6 +24,7 @@ along with OpenOCPP. If not, see <http://www.gnu.org/licenses/>.
 #include "Url.h"
 #include "websockets.h"
 
+#include <atomic>
 #include <condition_variable>
 #include <mutex>
 #include <thread>
@@ -64,7 +65,7 @@ class LibWebsocketClientPool
     /** @brief Internal thread */
     std::thread* m_thread;
     /** @brief Indicate the end of processing to the thread */
-    bool m_end;
+    std::atomic<bool> m_end;
     /** @brief Number of clients */
     size_t m_clients_count;
     /** @brief Mutex for the number of clients */

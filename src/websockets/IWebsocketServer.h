@@ -176,7 +176,7 @@ class IWebsocketServer
         // Basic authentication
 
         /** @bool Enable HTTP basic authentication */
-        bool http_basic_authent;
+        bool http_basic_authent = false;
 
         // TLS connections (wss URLs only)
 
@@ -191,7 +191,7 @@ class IWebsocketServer
         std::string ecdh_curve;
         /** @brief Indicate if the below certificates parameters are path to PEM encoded certificate files (false)
          *         or if they contain directly PEM encoded certificates (true) */
-        bool encoded_pem_certificates;
+        bool encoded_pem_certificates = false;
         /** @brief Server certificate */
         std::string server_certificate;
         /** @brief Server certificate's private key */
@@ -201,7 +201,7 @@ class IWebsocketServer
         /** @brief Certification Authority signing chain for the server certificate */
         std::string server_certificate_ca;
         /** @bool Enable client authentication using certificate */
-        bool client_certificate_authent;
+        bool client_certificate_authent = false;
     };
 };
 
