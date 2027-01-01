@@ -93,6 +93,8 @@ void Logger::unregisterDefaultLogger()
     auto iter = m_loggers.find(DEFAULT_LOG_NAME);
     if (iter != m_loggers.end())
     {
+        // The default logger is released with its entry
+        m_default_logger = nullptr;
         m_loggers.erase(iter);
     }
 }

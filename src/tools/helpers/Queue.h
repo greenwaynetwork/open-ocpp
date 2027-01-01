@@ -156,7 +156,18 @@ class Queue
         std::unique_lock<std::mutex> lock(m_mutex);
 
         // Wait for an item
-        if (m_cond_var.wait_for(lock, std::chrono::milliseconds(ms_timeout), [this] { return (!m_enabled || !m_queue.empty()); }))
+        // => The default timeout value means no timeout : the wait must not end after 49.7 days
+        auto wake_up_condition = [this] { return (!m_enabled || !m_queue.empty()); };
+        bool wake_up           = true;
+        if (ms_timeout == std::numeric_limits<unsigned int>::max())
+        {
+            m_cond_var.wait(lock, wake_up_condition);
+        }
+        else
+        {
+            wake_up = m_cond_var.wait_for(lock, std::chrono::milliseconds(ms_timeout), wake_up_condition);
+        }
+        if (wake_up)
         {
             // Retrieve item
             if (m_enabled)
