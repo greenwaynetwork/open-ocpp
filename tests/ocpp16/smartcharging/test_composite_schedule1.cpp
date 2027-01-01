@@ -28,6 +28,7 @@ along with OpenOCPP. If not, see <http://www.gnu.org/licenses/>.
 #include "OcppConfigStub.h"
 #include "RpcStub.h"
 #include "SmartChargingManager.h"
+#include "StableDateTime.h"
 #include "TestableTimerPool.h"
 #include "TestableWorkerThreadPool.h"
 #include "doctest_wrapper.h"
@@ -145,7 +146,7 @@ TEST_SUITE("Get composite schedule - single OCPP profile")
         CHECK(installProfile(1, profile1, smartcharging_mgr));
 
         ChargingSchedule schedule;
-        DateTime         now = DateTime::now();
+        DateTime         now = stableDateTimeNow();
         CHECK(getCompositeSchedule(1, 3600, ChargingRateUnitType::A, schedule, smartcharging_mgr));
 
         CHECK_EQ(schedule.duration, 3600);
@@ -191,7 +192,7 @@ TEST_SUITE("Get composite schedule - single OCPP profile")
         CHECK(installProfile(1, profile1, smartcharging_mgr));
 
         ChargingSchedule schedule;
-        DateTime         now = DateTime::now();
+        DateTime         now = stableDateTimeNow();
         CHECK(getCompositeSchedule(1, 3600, ChargingRateUnitType::W, schedule, smartcharging_mgr));
 
         CHECK_EQ(schedule.duration, 3600);
@@ -240,7 +241,7 @@ TEST_SUITE("Get composite schedule - single OCPP profile")
         CHECK(installProfile(1, profile1, smartcharging_mgr));
 
         ChargingSchedule schedule;
-        DateTime         now = DateTime::now();
+        DateTime         now = stableDateTimeNow();
         CHECK(getCompositeSchedule(1, 3600, ChargingRateUnitType::A, schedule, smartcharging_mgr));
 
         CHECK_EQ(schedule.duration, 2500);
@@ -291,7 +292,7 @@ TEST_SUITE("Get composite schedule - single OCPP profile")
         CHECK(installProfile(1, profile1, smartcharging_mgr));
 
         ChargingSchedule schedule;
-        DateTime         now = DateTime::now();
+        DateTime         now = stableDateTimeNow();
         CHECK(getCompositeSchedule(1, 3600, ChargingRateUnitType::A, schedule, smartcharging_mgr));
 
         CHECK_EQ(schedule.duration, 3600);
@@ -314,7 +315,7 @@ TEST_SUITE("Get composite schedule - single OCPP profile")
             stack_config, ocpp_config, database, event_handler, timer_pool, worker_pool, connectors, msgs_converter, msg_dispatcher);
         clearAllProfiles(smartcharging_mgr);
 
-        DateTime now = DateTime::now();
+        DateTime now = stableDateTimeNow();
 
         ChargingProfile profile1;
         profile1.chargingProfileId      = 1;
@@ -362,7 +363,7 @@ TEST_SUITE("Get composite schedule - single OCPP profile")
             stack_config, ocpp_config, database, event_handler, timer_pool, worker_pool, connectors, msgs_converter, msg_dispatcher);
         clearAllProfiles(smartcharging_mgr);
 
-        DateTime now = DateTime::now();
+        DateTime now = stableDateTimeNow();
 
         ChargingProfile profile1;
         profile1.chargingProfileId      = 1;
@@ -413,7 +414,7 @@ TEST_SUITE("Get composite schedule - single OCPP profile")
             stack_config, ocpp_config, database, event_handler, timer_pool, worker_pool, connectors, msgs_converter, msg_dispatcher);
         clearAllProfiles(smartcharging_mgr);
 
-        DateTime now = DateTime::now();
+        DateTime now = stableDateTimeNow();
 
         ChargingProfile profile1;
         profile1.chargingProfileId      = 1;
