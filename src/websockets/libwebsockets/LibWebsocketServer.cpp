@@ -309,7 +309,12 @@ int LibWebsocketServer::eventCallback(struct lws* wsi, enum lws_callback_reasons
         case LWS_CALLBACK_HTTP_CONFIRM_UPGRADE:
         {
             // Check selected protocol
-            if (strcmp("websocket", static_cast<char*>(in)) == 0)
+            // => The value of the Upgrade header is case insensitive (RFC 6455, 4.2.1)
+#ifdef _MSC_VER
+            if (in && (_stricmp("websocket", static_cast<char*>(in)) == 0))
+#else
+            if (in && (strcasecmp("websocket", static_cast<char*>(in)) == 0))
+#endif // _MSC_VER
             {
                 // Check URI
                 const size_t uri_size = lws_hdr_total_length(wsi, WSI_TOKEN_GET_URI) + 1;
