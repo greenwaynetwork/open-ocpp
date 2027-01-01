@@ -6,15 +6,22 @@ on:
   pull_request:
     branches: [ main, develop ]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
 
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
 
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v6
     - name: Install dependencies
-      run: sudo apt-get install -y libev-dev libuv1-dev
+      run: sudo apt-get update && sudo apt-get install -y libev-dev libuv1-dev
     - name: make gcc install
       run: make BUILD_TYPE=Release INSTALL_PREFIX=/tmp/install-gcc tests-install-gcc
     - name: make clang install

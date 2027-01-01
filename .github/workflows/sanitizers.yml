@@ -1,0 +1,44 @@
+name: Sanitizers and format
+
+on:
+  push:
+    branches: [ develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  format:
+    # Only the lines changed by the pull request are checked
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        fetch-depth: 0
+    - name: Install dependencies
+      run: sudo apt-get update && sudo apt-get install -y clang-format
+    - name: clang-format check
+      run: BASE_REF=origin/${{ github.base_ref }} tools/verify.sh format
+
+  sanitizers:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # "tsan" is not in the list yet : the unit tests themselves still have data races
+        # (unsynchronized counters and stubs in tests/rpc and tests/tools), add it once
+        # "tools/verify.sh tsan" passes
+        mode: [ asan ]
+    steps:
+    - uses: actions/checkout@v6
+    - name: Install dependencies
+      run: sudo apt-get update && sudo apt-get install -y ninja-build
+    - name: Build and test with ${{ matrix.mode }}
+      run: tools/verify.sh ${{ matrix.mode }}
