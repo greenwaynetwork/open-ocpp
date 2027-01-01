@@ -507,7 +507,7 @@ void MeterValuesManager::sendMeterValues(unsigned int                           
 
         // Send request
         MeterValuesConf meter_values_conf;
-        m_msg_sender.call(METER_VALUES_ACTION, meter_values_req, meter_values_conf, fifo, connector_id);
+        m_msg_sender.call(METER_VALUES_ACTION, meter_values_req, meter_values_conf, fifo, connector_id, true);
     }
 }
 

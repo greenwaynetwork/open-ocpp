@@ -139,7 +139,7 @@ AuthorizationStatus TransactionManager::startTransaction(unsigned int connector_
                 // Send message
                 StartTransactionConf start_transaction_conf;
                 CallResult           result = m_msg_sender.call(
-                    START_TRANSACTION_ACTION, start_transaction_req, start_transaction_conf, &m_requests_fifo, connector_id);
+                    START_TRANSACTION_ACTION, start_transaction_req, start_transaction_conf, &m_requests_fifo, connector_id, true);
                 if (result == CallResult::Ok)
                 {
                     // Save response status
@@ -193,7 +193,8 @@ AuthorizationStatus TransactionManager::startTransaction(unsigned int connector_
                     stop_transaction_req.meterStop     = start_transaction_req.meterStart;
                     stop_transaction_req.reason        = Reason::DeAuthorized;
                     StopTransactionConf stop_transaction_conf;
-                    m_msg_sender.call(STOP_TRANSACTION_ACTION, stop_transaction_req, stop_transaction_conf, &m_requests_fifo);
+                    m_msg_sender.call(
+                        STOP_TRANSACTION_ACTION, stop_transaction_req, stop_transaction_conf, &m_requests_fifo, connector_id, true);
                 }
             }
         }
@@ -245,8 +246,8 @@ bool TransactionManager::stopTransaction(unsigned int connector_id, const std::s
 
             // Send message
             StopTransactionConf stop_transaction_conf;
-            CallResult          result =
-                m_msg_sender.call(STOP_TRANSACTION_ACTION, stop_transaction_req, stop_transaction_conf, &m_requests_fifo, connector_id);
+            CallResult          result = m_msg_sender.call(
+                STOP_TRANSACTION_ACTION, stop_transaction_req, stop_transaction_conf, &m_requests_fifo, connector_id, true);
             if (result == CallResult::Ok)
             {
                 // Update id tag information

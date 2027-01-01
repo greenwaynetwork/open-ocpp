@@ -37,11 +37,11 @@ class RequestFifoStub : public IRequestFifo
     /** @brief Destructor */
     virtual ~RequestFifoStub();
 
-    /** @copydoc void IRequestFifo::push(unsigned int, const std::string&, const rapidjson::Document&) const */
-    void push(unsigned int connector_id, const std::string& action, const rapidjson::Document& payload) override;
+    /** @copydoc void IRequestFifo::push(unsigned int, const std::string&, const rapidjson::Document&, bool) */
+    void push(unsigned int connector_id, const std::string& action, const rapidjson::Document& payload, bool rejected = false) override;
 
-    /** @copydoc bool IRequestFifo::front(unsigned int&, std::string&, const rapidjson::Document&) const */
-    bool front(unsigned int& connector_id, std::string& action, rapidjson::Document& payload) override;
+    /** @copydoc bool IRequestFifo::front(unsigned int&, std::string&, rapidjson::Document&, bool&) */
+    bool front(unsigned int& connector_id, std::string& action, rapidjson::Document& payload, bool& rejected) override;
 
     /** @@copydoc void IRequestFifo::pop() */
     void pop() override;
@@ -68,10 +68,10 @@ class RequestFifoStub : public IRequestFifo
     struct Entry
     {
         /** @brief Default constructor */
-        Entry() : connector_id(0), action(), request() { }
+        Entry() : connector_id(0), action(), request(), rejected(false) { }
         /** @brief Constructor */
-        Entry(unsigned int _connector_id, std::string _action, const rapidjson::Document& _request)
-            : connector_id(_connector_id), action(_action), request()
+        Entry(unsigned int _connector_id, std::string _action, const rapidjson::Document& _request, bool _rejected)
+            : connector_id(_connector_id), action(_action), request(), rejected(_rejected)
         {
             request.CopyFrom(_request, request.GetAllocator());
         }
@@ -82,6 +82,8 @@ class RequestFifoStub : public IRequestFifo
         std::string action;
         /** @brief Request */
         rapidjson::Document request;
+        /** @brief Indicate if the request has been answered with a CALLERROR before being queued */
+        bool rejected;
     };
 
     /** @brief FIFO */

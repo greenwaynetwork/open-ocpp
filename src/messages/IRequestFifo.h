@@ -42,17 +42,19 @@ class IRequestFifo
      * @param connector_id Id of the connector related to the request
      * @param action RPC action for the request
      * @param payload JSON payload of the request
+     * @param rejected true if the request has already been sent once and has been answered with a CALLERROR
      */
-    virtual void push(unsigned int connector_id, const std::string& action, const rapidjson::Document& payload) = 0;
+    virtual void push(unsigned int connector_id, const std::string& action, const rapidjson::Document& payload, bool rejected = false) = 0;
 
     /**
      * @brief Get the first request from the FIFO
      * @param connector_id Id of the connector related to the request
      * @param action RPC action for the request
      * @param payload JSON payload of the request
+     * @param rejected true if the request had already been sent once and answered with a CALLERROR when it has been queued
      * @return true if a request has been retrived, false if the FIFO is empty
      */
-    virtual bool front(unsigned int& connector_id, std::string& action, rapidjson::Document& payload) = 0;
+    virtual bool front(unsigned int& connector_id, std::string& action, rapidjson::Document& payload, bool& rejected) = 0;
 
     /** @brief Delete the first request from the FIFO */
     virtual void pop() = 0;

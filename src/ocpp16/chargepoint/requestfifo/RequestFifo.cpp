@@ -36,8 +36,8 @@ RequestFifo::RequestFifo(ocpp::database::Database& database)
 /** @brief Destructor */
 RequestFifo::~RequestFifo() { }
 
-/** @copydoc void IRequestFifo::push(unsigned int, const std::string&, const rapidjson::Document&) const */
-void RequestFifo::push(unsigned int connector_id, const std::string& action, const rapidjson::Document& payload)
+/** @copydoc void IRequestFifo::push(unsigned int, const std::string&, const rapidjson::Document&, bool) */
+void RequestFifo::push(unsigned int connector_id, const std::string& action, const rapidjson::Document& payload, bool rejected)
 {
     std::lock_guard<std::mutex> lock(m_mutex);
 
@@ -50,7 +50,7 @@ void RequestFifo::push(unsigned int connector_id, const std::string& action, con
     std::string request = buffer.GetString();
 
     // Add a new entry to the FIFO
-    m_fifo.emplace(m_id, connector_id, action, request);
+    m_fifo.emplace(m_id, connector_id, action, request, rejected);
     if (m_insert_query)
     {
         m_insert_query->bind(0, m_id);
@@ -71,8 +71,8 @@ void RequestFifo::push(unsigned int connector_id, const std::string& action, con
     }
 }
 
-/** @copydoc bool IRequestFifo::front(unsigned int&, std::string&, const rapidjson::Document&) const */
-bool RequestFifo::front(unsigned int& connector_id, std::string& action, rapidjson::Document& payload)
+/** @copydoc bool IRequestFifo::front(unsigned int&, std::string&, rapidjson::Document&, bool&) */
+bool RequestFifo::front(unsigned int& connector_id, std::string& action, rapidjson::Document& payload, bool& rejected)
 {
     bool ret = false;
 
@@ -83,6 +83,7 @@ bool RequestFifo::front(unsigned int& connector_id, std::string& action, rapidjs
         const std::string& request_str = m_fifo.front().request;
         action                         = m_fifo.front().action;
         connector_id                   = m_fifo.front().connector_id;
+        rejected                       = m_fifo.front().rejected;
 
         // Deserialize request
         payload.Parse(request_str.c_str());
@@ -165,7 +166,7 @@ void RequestFifo::load()
                 std::string  request_str  = query->getString(3);
 
                 // Store request inside the FIFO
-                m_fifo.emplace(id, connector_id, action, request_str);
+                m_fifo.emplace(id, connector_id, action, request_str, false);
             } while (query->next());
 
             // Prepare for next entry

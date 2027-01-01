@@ -570,7 +570,8 @@ TEST_SUITE("Metervalues component")
             unsigned int         connector_id = 0;
             std::string          action;
             rapidjson::Document* payload = new rapidjson::Document();
-            CHECK(requests_fifo.front(connector_id, action, *payload));
+            bool                 rejected = false;
+            CHECK(requests_fifo.front(connector_id, action, *payload, rejected));
             CHECK_EQ(connector_id, count);
             fifo_messages.emplace_back(action, payload);
             requests_fifo.pop();
@@ -689,7 +690,8 @@ TEST_SUITE("Metervalues component")
             unsigned int         connector_id = 0;
             std::string          action;
             rapidjson::Document* payload = new rapidjson::Document();
-            CHECK(requests_fifo.front(connector_id, action, *payload));
+            bool                 rejected = false;
+            CHECK(requests_fifo.front(connector_id, action, *payload, rejected));
             CHECK_EQ(connector_id, 2u);
             fifo_messages.emplace_back(action, payload);
             requests_fifo.pop();
