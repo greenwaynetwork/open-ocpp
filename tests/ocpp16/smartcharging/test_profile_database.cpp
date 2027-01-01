@@ -239,6 +239,46 @@ TEST_SUITE("Profile database")
         CHECK_EQ(profile_db.chargePointMaxProfiles().size(), 0u);
     }
 
+    TEST_CASE("Profile stacking does not depend on the installation order")
+    {
+        OcppConfigStub ocpp_config;
+
+        ocpp_config.setConfigValue("MaxChargingProfilesInstalled", "5");
+
+        ProfileDatabase profile_db(ocpp_config, database);
+
+        ChargingProfile high_profile;
+        high_profile.chargingProfileId                 = 1;
+        high_profile.stackLevel                        = 5;
+        high_profile.chargingProfileKind               = ChargingProfileKindType::Absolute;
+        high_profile.chargingProfilePurpose            = ChargingProfilePurposeType::TxDefaultProfile;
+        high_profile.chargingSchedule.chargingRateUnit = ChargingRateUnitType::A;
+
+        ChargingProfile low_profile   = high_profile;
+        low_profile.chargingProfileId = 2;
+        low_profile.stackLevel        = 3;
+
+        // Highest stack level on the lowest connector id, installed first
+        CHECK(profile_db.install(0u, high_profile));
+        CHECK(profile_db.install(1u, low_profile));
+        CHECK_EQ(profile_db.txDefaultProfiles().size(), 2u);
+        CHECK_EQ(profile_db.txDefaultProfiles().cbegin()->second.stackLevel, 5u);
+        CHECK_EQ(profile_db.txDefaultProfiles().crbegin()->second.stackLevel, 3u);
+        profile_db.clear(Optional<int>(), 0u);
+        profile_db.clear(Optional<int>(), 1u);
+        CHECK_EQ(profile_db.txDefaultProfiles().size(), 0u);
+
+        // Same profiles, installed in the reverse order
+        CHECK(profile_db.install(1u, low_profile));
+        CHECK(profile_db.install(0u, high_profile));
+        CHECK_EQ(profile_db.txDefaultProfiles().size(), 2u);
+        CHECK_EQ(profile_db.txDefaultProfiles().cbegin()->second.stackLevel, 5u);
+        CHECK_EQ(profile_db.txDefaultProfiles().crbegin()->second.stackLevel, 3u);
+        profile_db.clear(Optional<int>(), 0u);
+        profile_db.clear(Optional<int>(), 1u);
+        CHECK_EQ(profile_db.txDefaultProfiles().size(), 0u);
+    }
+
     TEST_CASE("Cleanup")
     {
         CHECK(database.close());

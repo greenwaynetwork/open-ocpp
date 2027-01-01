@@ -46,7 +46,8 @@ ChargePointProxy20::ChargePointProxy20(ICentralSystem20&                        
       m_msg_sender(*m_rpc, messages_converter, messages_validator, stack_config.callRequestTimeout()),
       m_handler(m_identifier, messages_converter, m_msg_dispatcher),
       m_messages_validator(messages_validator),
-      m_messages_converter(messages_converter)
+      m_messages_converter(messages_converter),
+      m_user_handler(nullptr)
 {
     m_rpc->registerSpy(*this);
     m_rpc->registerListener(*this);
