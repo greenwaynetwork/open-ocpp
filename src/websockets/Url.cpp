@@ -36,7 +36,9 @@ Url::Url(const std::string& url)
 {
     // Regex to check URL validity and extract parts
     std::cmatch match;
-    std::regex  re(R"(([a-z]+):\/\/(([a-zA-Z0-9_\-.]+)(:(.+))?@)?(([a-z0-9.-]+)(:([0-9]+))?)(\/.*)?)");
+    // => The user information ends at the last '@' located before the path,
+    //    an '@' in the path is not a separator (RFC 3986, 3.2)
+    std::regex re(R"(([a-z]+):\/\/(([a-zA-Z0-9_\-.]+)(:([^\/]+))?@)?(([a-z0-9.-]+)(:([0-9]+))?)(\/.*)?)");
     m_is_valid = std::regex_match(m_url.c_str(), match, re);
     if (m_is_valid)
     {
@@ -106,7 +108,8 @@ std::string Url::encode(const std::string& url)
         {
             // Percent encoding
             encoded_url << '%';
-            encoded_url << std::setw(2) << std::setfill('0') << static_cast<int>(c);
+            // => The byte must not be sign extended
+            encoded_url << std::setw(2) << std::setfill('0') << static_cast<int>(static_cast<unsigned char>(c));
         }
         else
         {

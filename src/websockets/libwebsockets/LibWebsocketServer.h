@@ -25,6 +25,7 @@ along with OpenOCPP. If not, see <http://www.gnu.org/licenses/>.
 #include "websockets.h"
 
 #include <array>
+#include <atomic>
 #include <condition_variable>
 #include <mutex>
 #include <thread>
@@ -162,7 +163,7 @@ class LibWebsocketServer : public IWebsocketServer
     /** @brief Internal thread */
     std::thread* m_thread;
     /** @brief Indicate the end of processing to the thread */
-    bool m_end;
+    std::atomic<bool> m_end;
     /** @brief Connection URL */
     Url m_url;
     /** @brief Name of the protocol to use */
