@@ -1,0 +1,11 @@
+# Keep the GitHub Actions used by the workflows up to date
+# (the third party libraries are vendored in 3rdparty/ and are not covered)
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      actions:
+        patterns: [ "*" ]
