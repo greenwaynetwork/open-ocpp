@@ -89,6 +89,9 @@ bool WebsocketClientStub::isConnected()
 /** @copydoc bool IWebsocketClient::send(const void*, size_t) */
 bool WebsocketClientStub::send(const void* data, size_t size)
 {
+    // The data can be sent by another thread than the one of the test
+    std::lock_guard<std::mutex> lock(m_send_mutex);
+
     m_send_called = true;
     if (m_sent_data)
     {
@@ -102,8 +105,26 @@ bool WebsocketClientStub::send(const void* data, size_t size)
         m_sent_data[size] = 0;
     }
     m_sent_size = size;
+    m_send_cond_var.notify_all();
 
     return returnValue();
+}
+
+/** @brief Wait for a message to be sent by another thread */
+std::string WebsocketClientStub::waitSentData(const std::string& expected, std::chrono::milliseconds timeout)
+{
+    // Wait for the expected message
+    std::unique_lock<std::mutex> lock(m_send_mutex);
+    m_send_cond_var.wait_for(
+        lock, timeout, [this, &expected] { return (m_sent_data && (expected == reinterpret_cast<const char*>(m_sent_data))); });
+
+    // Last message sent
+    std::string sent_data;
+    if (m_sent_data)
+    {
+        sent_data = reinterpret_cast<const char*>(m_sent_data);
+    }
+    return sent_data;
 }
 
 /** @copydoc void IWebsocketClient::registerListener(IListener&) */
