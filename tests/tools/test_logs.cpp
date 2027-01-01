@@ -158,6 +158,16 @@ TEST_SUITE("Database class test suite")
         CHECK_EQ(query->getUInt32(2), 4);
         CHECK_EQ(query->getString(4), "This is the last one saved!");
         CHECK_FALSE(query->next());
+
+        // Once unregistered, the default logger is not used anymore
+        query.reset();
+        Logger::unregisterDefaultLogger();
+        LOG_ERROR << "This log won't be saved!";
+
+        query = db.query("SELECT COUNT(*) FROM " DEFAULT_LOG_NAME ";");
+        CHECK_NE(query.get(), nullptr);
+        CHECK(query->exec());
+        CHECK_EQ(query->getUInt32(0), 5u);
     }
 
     TEST_CASE("Custom logger")

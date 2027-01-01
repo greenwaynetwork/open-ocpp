@@ -291,6 +291,13 @@ TEST_SUITE("Certificate")
         }
     }
 
+    TEST_CASE("From PEM certificate file with an invalid public key")
+    {
+        // The public key algorithm is unknown : the certificate is not valid
+        Certificate cert(std::filesystem::path(CERT_DIR "/cert_invalid_public_key.pem"));
+        CHECK_FALSE(cert.isValid());
+    }
+
     TEST_CASE("From PEM certificate file")
     {
         // Load cert
@@ -370,6 +377,13 @@ TEST_SUITE("Certificate request")
         }
         CHECK_EQ(cert.publicKeyAlgo(), "id-ecPublicKey");
         CHECK_EQ(cert.publicKeyAlgoParam(), "prime256v1");
+    }
+
+    TEST_CASE("From PEM certificate request file with an invalid public key")
+    {
+        // The public key algorithm is unknown : the request is not valid
+        CertificateRequest cert_request(std::filesystem::path(CERT_DIR "/cert_request_invalid_public_key.pem"));
+        CHECK_FALSE(cert_request.isValid());
     }
 
     TEST_CASE("From PEM certificate request file")

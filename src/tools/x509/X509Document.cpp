@@ -75,7 +75,13 @@ bool X509Document::toFile(const std::filesystem::path& pem_file) const
 /** @brief Parse a public key */
 void X509Document::parsePublicKey(void* ppub_key)
 {
-    EVP_PKEY* pub_key      = reinterpret_cast<EVP_PKEY*>(ppub_key);
+    EVP_PKEY* pub_key = reinterpret_cast<EVP_PKEY*>(ppub_key);
+    if (!pub_key)
+    {
+        // The public key could not be decoded (unknown algorithm, invalid parameters...)
+        m_is_valid = false;
+        return;
+    }
     int       key_base_id  = EVP_PKEY_base_id(pub_key);
     int       key_type_nid = EVP_PKEY_type(key_base_id);
     m_pub_key_algo         = OBJ_nid2sn(key_type_nid);
@@ -198,7 +204,7 @@ std::vector<std::string> X509Document::convertGeneralNames(void* pgeneral_names)
                     AF_INET, ASN1_STRING_get0_data(current_name->d.iPAddress), ip_address, static_cast<socklen_t>(sizeof(ip_address)));
                 names.emplace_back(ip_address);
             }
-            else
+            else if (len == 16)
             {
                 char ip_address[INET6_ADDRSTRLEN];
                 inet_ntop(
