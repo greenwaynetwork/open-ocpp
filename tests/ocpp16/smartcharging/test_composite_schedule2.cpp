@@ -28,6 +28,7 @@ along with OpenOCPP. If not, see <http://www.gnu.org/licenses/>.
 #include "OcppConfigStub.h"
 #include "RpcStub.h"
 #include "SmartChargingManager.h"
+#include "StableDateTime.h"
 #include "TestableTimerPool.h"
 #include "TestableWorkerThreadPool.h"
 #include "doctest_wrapper.h"
@@ -122,7 +123,7 @@ TEST_SUITE("Get composite schedule - multiple OCPP profiles")
             stack_config, ocpp_config, database, event_handler, timer_pool, worker_pool, connectors, msgs_converter, msg_dispatcher);
         clearAllProfiles(smartcharging_mgr);
 
-        DateTime now = DateTime::now();
+        DateTime now = stableDateTimeNow();
 
         ChargingProfile profile1;
         profile1.chargingProfileId      = 1;
@@ -204,7 +205,7 @@ TEST_SUITE("Get composite schedule - multiple OCPP profiles")
             stack_config, ocpp_config, database, event_handler, timer_pool, worker_pool, connectors, msgs_converter, msg_dispatcher);
         clearAllProfiles(smartcharging_mgr);
 
-        DateTime now = DateTime::now();
+        DateTime now = stableDateTimeNow();
 
         ChargingProfile profile1;
         profile1.chargingProfileId      = 1;
@@ -283,7 +284,7 @@ TEST_SUITE("Get composite schedule - multiple OCPP profiles")
             stack_config, ocpp_config, database, event_handler, timer_pool, worker_pool, connectors, msgs_converter, msg_dispatcher);
         clearAllProfiles(smartcharging_mgr);
 
-        DateTime now = DateTime::now();
+        DateTime now = stableDateTimeNow();
 
         ChargingProfile profile1;
         profile1.chargingProfileId      = 1;
@@ -362,7 +363,7 @@ TEST_SUITE("Get composite schedule - multiple OCPP profiles")
             stack_config, ocpp_config, database, event_handler, timer_pool, worker_pool, connectors, msgs_converter, msg_dispatcher);
         clearAllProfiles(smartcharging_mgr);
 
-        DateTime now = DateTime::now();
+        DateTime now = stableDateTimeNow();
 
         ChargingProfile profile1;
         profile1.chargingProfileId      = 1;
@@ -441,7 +442,7 @@ TEST_SUITE("Get composite schedule - multiple OCPP profiles")
             stack_config, ocpp_config, database, event_handler, timer_pool, worker_pool, connectors, msgs_converter, msg_dispatcher);
         clearAllProfiles(smartcharging_mgr);
 
-        DateTime now = DateTime::now();
+        DateTime now = stableDateTimeNow();
 
         ChargingProfile profile1;
         profile1.chargingProfileId      = 1;
@@ -511,7 +512,7 @@ TEST_SUITE("Get composite schedule - multiple OCPP profiles")
             stack_config, ocpp_config, database, event_handler, timer_pool, worker_pool, connectors, msgs_converter, msg_dispatcher);
         clearAllProfiles(smartcharging_mgr);
 
-        DateTime now = DateTime::now();
+        DateTime now = stableDateTimeNow();
 
         ChargingProfile profile1;
         profile1.chargingProfileId      = 1;
@@ -577,7 +578,7 @@ TEST_SUITE("Get composite schedule - multiple OCPP profiles")
             stack_config, ocpp_config, database, event_handler, timer_pool, worker_pool, connectors, msgs_converter, msg_dispatcher);
         clearAllProfiles(smartcharging_mgr);
 
-        DateTime now = DateTime::now();
+        DateTime now = stableDateTimeNow();
 
         ChargingProfile profile1;
         profile1.chargingProfileId      = 1;
@@ -626,7 +627,7 @@ TEST_SUITE("Get composite schedule - multiple OCPP profiles")
             stack_config, ocpp_config, database, event_handler, timer_pool, worker_pool, connectors, msgs_converter, msg_dispatcher);
         clearAllProfiles(smartcharging_mgr);
 
-        DateTime now = DateTime::now();
+        DateTime now = stableDateTimeNow();
 
         ChargingProfile profile1;
         profile1.chargingProfileId      = 1;
@@ -675,7 +676,7 @@ TEST_SUITE("Get composite schedule - multiple OCPP profiles")
             stack_config, ocpp_config, database, event_handler, timer_pool, worker_pool, connectors, msgs_converter, msg_dispatcher);
         clearAllProfiles(smartcharging_mgr);
 
-        DateTime now = DateTime::now();
+        DateTime now = stableDateTimeNow();
 
         Connector* connector         = connectors.getConnector(1);
         connector->transaction_id    = 1;
@@ -752,7 +753,7 @@ TEST_SUITE("Get composite schedule - multiple OCPP profiles")
             stack_config, ocpp_config, database, event_handler, timer_pool, worker_pool, connectors, msgs_converter, msg_dispatcher);
         clearAllProfiles(smartcharging_mgr);
 
-        DateTime now = DateTime::now();
+        DateTime now = stableDateTimeNow();
 
         Connector* connector         = connectors.getConnector(1);
         connector->transaction_id    = 1;
