@@ -50,7 +50,7 @@ endif()
 
 # Default output directories
 if(NOT DEFINED BIN_DIR)
-    set(BIN_DIR ${CMAKE_SOURCE_DIR}/bin/${TARGET})
+    set(BIN_DIR ${PROJECT_SOURCE_DIR}/bin/${TARGET})
 endif()
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${BIN_DIR})
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${BIN_DIR})
@@ -132,11 +132,11 @@ endif()
 include(GNUInstallDirs)
 
 file(GLOB_RECURSE PUBLIC_HEADERS
-     LIST_DIRECTORIES false RELATIVE ${CMAKE_SOURCE_DIR} "${CMAKE_SOURCE_DIR}/src/*.h")
+     LIST_DIRECTORIES false RELATIVE ${PROJECT_SOURCE_DIR} "${PROJECT_SOURCE_DIR}/src/*.h")
 file(GLOB OCPP16_SCHEMAS
-     LIST_DIRECTORIES false RELATIVE ${CMAKE_SOURCE_DIR} "${CMAKE_SOURCE_DIR}/schemas/ocpp16/*.json")
+     LIST_DIRECTORIES false RELATIVE ${PROJECT_SOURCE_DIR} "${PROJECT_SOURCE_DIR}/schemas/ocpp16/*.json")
 file(GLOB OCPP20_SCHEMAS
-     LIST_DIRECTORIES false RELATIVE ${CMAKE_SOURCE_DIR} "${CMAKE_SOURCE_DIR}/schemas/ocpp20/*.json")
+     LIST_DIRECTORIES false RELATIVE ${PROJECT_SOURCE_DIR} "${PROJECT_SOURCE_DIR}/schemas/ocpp20/*.json")
 
 install(TARGETS ${OPEN_OCPP_SHARED_TARGET} ${OPEN_OCPP_STATIC_TARGET}
         RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
@@ -149,36 +149,48 @@ install(FILES ${OCPP20_SCHEMAS} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/openocpp
 
 if(${INSTALL_RAPID_JSON})
     file(GLOB RAPIDJSON_HEADERS
-         LIST_DIRECTORIES false RELATIVE ${CMAKE_SOURCE_DIR} "${CMAKE_SOURCE_DIR}/3rdparty/rapidjson/include/rapidjson/*.h")
+         LIST_DIRECTORIES false RELATIVE ${PROJECT_SOURCE_DIR} "${PROJECT_SOURCE_DIR}/3rdparty/rapidjson/include/rapidjson/*.h")
     file(GLOB RAPIDJSON_INTERNAL_HEADERS
-         LIST_DIRECTORIES false RELATIVE ${CMAKE_SOURCE_DIR} "${CMAKE_SOURCE_DIR}/3rdparty/rapidjson/include/rapidjson/internal/*.h")
+         LIST_DIRECTORIES false RELATIVE ${PROJECT_SOURCE_DIR} "${PROJECT_SOURCE_DIR}/3rdparty/rapidjson/include/rapidjson/internal/*.h")
     file(GLOB RAPIDJSON_ERROR_HEADERS
-         LIST_DIRECTORIES false RELATIVE ${CMAKE_SOURCE_DIR} "${CMAKE_SOURCE_DIR}/3rdparty/rapidjson/include/rapidjson/error/*.h")
+         LIST_DIRECTORIES false RELATIVE ${PROJECT_SOURCE_DIR} "${PROJECT_SOURCE_DIR}/3rdparty/rapidjson/include/rapidjson/error/*.h")
     install(FILES ${RAPIDJSON_HEADERS} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/openocpp/rapidjson)
     install(FILES ${RAPIDJSON_INTERNAL_HEADERS} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/openocpp/rapidjson/internal)
     install(FILES ${RAPIDJSON_ERROR_HEADERS} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/openocpp/rapidjson/error)
 endif()
 
 # Generate pkgconfig files
-set(PKG_CONFIG_LIBDIR       "\${prefix}/lib")
-set(PKG_CONFIG_INCLUDEDIR   "\${prefix}/include/openocpp")
-set(PKG_CONFIG_LIBS         "-L\${libdir}")
+# => libdir and includedir must follow the actual install directories which
+#    are not always <prefix>/lib and <prefix>/include (ex: lib64 on RPM based
+#    distributions, lib/<triplet> on Debian based ones)
+if(IS_ABSOLUTE "${CMAKE_INSTALL_LIBDIR}")
+    set(PKG_CONFIG_LIBDIR   "${CMAKE_INSTALL_LIBDIR}")
+else()
+    set(PKG_CONFIG_LIBDIR   "\${prefix}/${CMAKE_INSTALL_LIBDIR}")
+endif()
+if(IS_ABSOLUTE "${CMAKE_INSTALL_INCLUDEDIR}")
+    set(PKG_CONFIG_INCLUDEDIR "${CMAKE_INSTALL_INCLUDEDIR}/openocpp")
+else()
+    set(PKG_CONFIG_INCLUDEDIR "\${prefix}/${CMAKE_INSTALL_INCLUDEDIR}/openocpp")
+endif()
 set(PKG_CONFIG_CFLAGS       "-I\${includedir}")
 
 if(${BUILD_SHARED_LIBRARY})
     set(LIB_NAME                "open-ocpp")
+    set(PKG_CONFIG_LIBS         "-L\${libdir} -l${LIB_NAME}")
     configure_file(
       "${CMAKE_CURRENT_SOURCE_DIR}/deploy/libopen-ocpp.pc.in"
       "${CMAKE_CURRENT_BINARY_DIR}/libopen-ocpp.pc"
     )
-    install(FILES "${CMAKE_BINARY_DIR}/libopen-ocpp.pc" DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
+    install(FILES "${CMAKE_CURRENT_BINARY_DIR}/libopen-ocpp.pc" DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
 endif()
 
 if(${BUILD_STATIC_LIBRARY})
     set(LIB_NAME                "open-ocpp_static")
+    set(PKG_CONFIG_LIBS         "-L\${libdir} -l${LIB_NAME}")
     configure_file(
     "${CMAKE_CURRENT_SOURCE_DIR}/deploy/libopen-ocpp.pc.in"
     "${CMAKE_CURRENT_BINARY_DIR}/libopen-ocpp_static.pc"
     )
-    install(FILES "${CMAKE_BINARY_DIR}/libopen-ocpp_static.pc" DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
+    install(FILES "${CMAKE_CURRENT_BINARY_DIR}/libopen-ocpp_static.pc" DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
 endif()
