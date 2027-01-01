@@ -288,7 +288,9 @@ def check_args(args, params):
     if args.t:
         params.templates_dir = args.t[0]
     else:
-        params.templates_dir = os.path.join(os.curdir, "templates")
+        # Default templates are located next to this script
+        # => Must not depend on the current working directory
+        params.templates_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates")
 
     # Checks params
     return check_dir_exists("Input directory", params.input_dir) and check_dir_exists("Output directory", params.output_dir)
@@ -442,7 +444,7 @@ def parse_type_contents(name, contents, ocpp_version_suffix) -> Type:
     type.name = f"{name}"
     type.basic_type = contents["type"]
     if "description" in contents:
-        type.comment = contents["description"]    
+        type.comment = contents["description"].replace("\r\n", "\n")
 
     # Specific data
     if type.basic_type == "object":
@@ -452,7 +454,7 @@ def parse_type_contents(name, contents, ocpp_version_suffix) -> Type:
             field = TypeField()
             field.name = property
             if "description" in property_definition:
-                field.comment = property_definition["description"]
+                field.comment = property_definition["description"].replace("\r\n", "\n")
             if "$ref" in property_definition:
                 external_type = property_definition["$ref"]
                 field.type = external_type[external_type.rfind("/") + 1:]
@@ -1000,7 +1002,7 @@ if __name__ == '__main__':
         if templates:
 
             # List OCPP messages
-            ocpp_messages = [f[:f.find("Request.json")] for f in os.listdir(params.input_dir) if os.path.isfile(os.path.join(params.input_dir, f)) and f.endswith("Request.json")]
+            ocpp_messages = [f[:f.find("Request.json")] for f in sorted(os.listdir(params.input_dir)) if os.path.isfile(os.path.join(params.input_dir, f)) and f.endswith("Request.json")]
             print(f"{len(ocpp_messages)} messages found")
 
             # Generate messages
