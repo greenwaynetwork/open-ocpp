@@ -44,7 +44,7 @@ using namespace ocpp::types::ocpp16;
 using namespace ocpp::rpc;
 using namespace ocpp::helpers;
 
-static constexpr const char* DATABASE_PATH = "/tmp/test.db";
+static constexpr const char* DATABASE_PATH = TEST_TMP_DIR "/test_composite_schedule3.db";
 
 class CustomChargePointEventsHandlerStub : public ChargePointEventsHandlerStub
 {

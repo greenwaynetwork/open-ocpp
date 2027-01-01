@@ -31,8 +31,8 @@ TEST_SUITE("Database class test suite")
 {
     TEST_CASE("Setup")
     {
-        test_database_path = std::filesystem::temp_directory_path();
-        test_database_path.append("test.db");
+        test_database_path = TEST_TMP_DIR;
+        test_database_path.append("test_database.db");
         std::filesystem::remove(test_database_path);
     }
 

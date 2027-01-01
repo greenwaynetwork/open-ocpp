@@ -47,7 +47,7 @@ using namespace ocpp::rpc;
 using namespace ocpp::types;
 using namespace ocpp::types::ocpp16;
 
-static constexpr const char* DATABASE_PATH = "/tmp/test.db";
+static constexpr const char* DATABASE_PATH = TEST_TMP_DIR "/test_metervalues.db";
 
 Database                     database;
 OcppConfigStub               ocpp_config;
