@@ -82,18 +82,21 @@ class GenericMessageSender
      * @param response Response payload
      * @param request_fifo Optional. Pointer to the request FIFO to use when messages cannot be sent.
      * @param connector_id Optional. Id of the connector associated to the request.
+     * @param queue_on_error Optional. Indicate if the request must also be queued when it is answered with a CALLERROR
+     *                       (transaction related messages).
      * @return Result of the call request (See CallResult documentation)
      */
     template <typename RequestType, typename ResponseType>
     CallResult call(const std::string& action,
                     const RequestType& request,
                     ResponseType&      response,
-                    IRequestFifo*      request_fifo = nullptr,
-                    unsigned int       connector_id = 0)
+                    IRequestFifo*      request_fifo   = nullptr,
+                    unsigned int       connector_id   = 0,
+                    bool               queue_on_error = false)
     {
         std::string error;
         std::string message;
-        return call(action, request, response, error, message, request_fifo, connector_id);
+        return call(action, request, response, error, message, request_fifo, connector_id, queue_on_error);
     }
 
     /**
@@ -108,7 +111,7 @@ class GenericMessageSender
     template <typename RequestType, typename ResponseType>
     CallResult call(const std::string& action, const RequestType& request, ResponseType& response, std::string& error, std::string& message)
     {
-        return call(action, request, response, error, message, nullptr, 0);
+        return call(action, request, response, error, message, nullptr, 0, false);
     }
 
     /**
@@ -120,6 +123,7 @@ class GenericMessageSender
      * @param message Error message (Empty if not a CallError)
      * @param request_fifo Pointer to the request FIFO to use when messages cannot be sent.
      * @param connector_id Id of the connector associated to the request.
+     * @param queue_on_error Indicate if the request must also be queued when it is answered with a CALLERROR.
      * @return Result of the call request (See CallResult documentation)
      */
     template <typename RequestType, typename ResponseType>
@@ -129,7 +133,8 @@ class GenericMessageSender
                     std::string&       error,
                     std::string&       message,
                     IRequestFifo*      request_fifo,
-                    unsigned int       connector_id)
+                    unsigned int       connector_id,
+                    bool               queue_on_error)
     {
         CallResult ret = CallResult::Failed;
 
@@ -174,6 +179,13 @@ class GenericMessageSender
                                     LOG_ERROR << "[" << action << "] - Invalid response : " << validator->lastError();
                                 }
                             }
+                        }
+                        else if (request_fifo && queue_on_error)
+                        {
+                            // Request has not been processed by the other side, queue the message inside the FIFO to send it again
+                            LOG_WARNING << "[" << action << "] - Request rejected, will be sent again : " << error << " - " << message;
+                            request_fifo->push(connector_id, action, payload, true);
+                            ret = CallResult::Delayed;
                         }
                         else
                         {

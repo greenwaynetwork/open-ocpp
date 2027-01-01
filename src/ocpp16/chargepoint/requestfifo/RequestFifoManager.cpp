@@ -114,11 +114,22 @@ void RequestFifoManager::processFifoRequest()
                 // Get request
                 std::string         action;
                 rapidjson::Document payload;
-                unsigned int        connector_id;
-                if (m_requests_fifo.front(connector_id, action, payload))
+                unsigned int        connector_id = 0;
+                bool                rejected     = false;
+                if (m_requests_fifo.front(connector_id, action, payload, rejected))
                 {
-                    LOG_DEBUG << "Request FIFO processing " << action << " retries : " << m_request_retry_count << "/"
-                              << m_ocpp_config.transactionMessageAttempts();
+                    // Number of failed attempts, including the one made before the request has been queued
+                    const unsigned int max_attempts    = m_ocpp_config.transactionMessageAttempts();
+                    unsigned int       failed_attempts = m_request_retry_count + (rejected ? 1u : 0u);
+
+                    LOG_DEBUG << "Request FIFO processing " << action << " failed attempts : " << failed_attempts << "/" << max_attempts;
+
+                    // Check if the request can be sent again
+                    if ((failed_attempts != 0) && (failed_attempts >= max_attempts))
+                    {
+                        dropRequest(connector_id, action);
+                        continue;
+                    }
 
                     // Send request
                     CallResult res;
@@ -230,23 +241,22 @@ void RequestFifoManager::processFifoRequest()
                     }
                     else
                     {
-                        // Update retry count
+                        // Update failed attempts count
                         m_request_retry_count++;
-                        if (m_request_retry_count > m_ocpp_config.transactionMessageAttempts())
+                        failed_attempts++;
+                        if (failed_attempts >= max_attempts)
                         {
                             // Drop message from the FIFO
-                            LOG_DEBUG << "Request failed, drop message";
-                            m_requests_fifo.pop();
-                            m_request_retry_count = 0;
+                            dropRequest(connector_id, action);
                         }
                         else
                         {
-                            // Schedule next retry
+                            // Schedule next retry : the wait time increases with each attempt (see OCPP 1.6 section 3.7.1)
                             if (m_msg_sender.isConnected())
                             {
-                                LOG_DEBUG << "Request failed, next retry in " << m_ocpp_config.transactionMessageRetryInterval().count()
-                                          << "second(s)";
-                                m_request_retry_timer.restart(std::chrono::seconds(m_ocpp_config.transactionMessageRetryInterval()), true);
+                                const std::chrono::seconds interval = m_ocpp_config.transactionMessageRetryInterval() * failed_attempts;
+                                LOG_DEBUG << "Request failed, next retry in " << interval.count() << "second(s)";
+                                m_request_retry_timer.restart(interval, true);
                             }
                         }
                     }
@@ -273,6 +283,30 @@ void RequestFifoManager::processFifoRequest()
             m_request_retry_timer.restart(std::chrono::milliseconds(250u), true);
         }
     }
+}
+
+/** @brief Drop the first request of the FIFO */
+void RequestFifoManager::dropRequest(unsigned int connector_id, const std::string& action)
+{
+    LOG_WARNING << "Request failed, drop message : " << action << " - connector = " << connector_id;
+
+    // Check if the Central System will never give a transaction id
+    if (action == START_TRANSACTION_ACTION)
+    {
+        // The next messages of this transaction must be sent with the transaction id -1 (see OCPP 1.6 errata 3.18)
+        // and not with the id of the previous transaction
+        Connector* connector = m_connectors.getConnector(connector_id);
+        if (connector)
+        {
+            std::lock_guard<std::mutex> lock(connector->mutex);
+            connector->transaction_id_offline = -1;
+            m_connectors.saveConnector(connector_id);
+        }
+    }
+
+    // Remove request from the FIFO
+    m_requests_fifo.pop();
+    m_request_retry_count = 0;
 }
 
 } // namespace chargepoint

@@ -98,7 +98,7 @@ class RequestFifoManager : public ocpp::messages::IRequestFifo::IListener
     ocpp::messages::IRequestFifo& m_requests_fifo;
     /** @brief FIFO retry timer */
     ocpp::helpers::Timer m_request_retry_timer;
-    /** @brief Retry count for the current request */
+    /** @brief Number of failed attempts from the FIFO for the current request */
     unsigned int m_request_retry_count;
 
     /** @brief Mutex protectiing against concurrent processFifoRequest calls */
@@ -106,6 +106,13 @@ class RequestFifoManager : public ocpp::messages::IRequestFifo::IListener
 
     /** @brief Process a FIFO request */
     void processFifoRequest();
+
+    /**
+     * @brief Drop the first request of the FIFO
+     * @param connector_id Id of the connector related to the request
+     * @param action RPC action of the request
+     */
+    void dropRequest(unsigned int connector_id, const std::string& action);
 };
 
 } // namespace chargepoint
